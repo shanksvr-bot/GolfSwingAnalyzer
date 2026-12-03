@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14201a">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Swing Analyzer">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="style.css">
 <title>Golf Swing Analyzer</title>
 </head>
@@ -102,6 +107,10 @@
 <button id="saveSwing" class="primaryButton">
   Save Swing
 </button>
+
+<button id="compareBtn" class="primaryButton">
+  Compare with a Reference Swing
+</button>
     </main>
   </section>
 
@@ -112,9 +121,43 @@
     </header>
     <div id="savedList" class="savedList"></div>
   </section>
+
+  <section id="compare" class="screen">
+    <header class="topbar">
+      <button class="textButton" id="compareBack">‹ Back</button>
+      <div><b>Compare</b></div>
+      <div></div>
+    </header>
+    <main class="reviewArea">
+      <div class="compareLabels"><span>Mine</span><span id="cmpLabelB">Reference</span></div>
+      <div class="compareVideos">
+        <div class="cmpPanel"><video id="cmpVideoA" playsinline muted preload="auto"></video><canvas id="cmpPoseA" class="cmpPose"></canvas></div>
+        <div class="cmpPanel"><video id="cmpVideoB" playsinline muted preload="auto"></video><canvas id="cmpPoseB" class="cmpPose"></canvas></div>
+      </div>
+      <div class="timeline">
+        <button id="cmpPlay" class="smallButton">▶</button>
+        <input id="cmpSeek" type="range" min="0" max="100" value="0" step="0.01">
+        <span id="cmpTime">0:00 / 0:00</span>
+      </div>
+      <div class="adjustBar">
+        <button id="cmpStepBack" class="smallButton">◀ Frame</button>
+        <select id="cmpSpeed" class="miniSelect">
+          <option value="1">1× speed</option>
+          <option value="0.5" selected>0.5× speed</option>
+          <option value="0.25">0.25× speed</option>
+        </select>
+        <button id="cmpStepFwd" class="smallButton">Frame ▶</button>
+      </div>
+      <div id="cmpPositions" class="phaseRow"></div>
+      <label class="handRow">Reference <select id="cmpPicker"></select></label>
+      <label class="toggleRow"><input type="checkbox" id="cmpOverlay" checked> Show skeleton, hand path and club marks</label>
+      <div id="cmpNotice" class="trackingSummary"></div>
+      <div id="cmpTable" class="metricsCard"></div>
+    </main>
+  </section>
 </div>
 
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 
 </body>
 </html>

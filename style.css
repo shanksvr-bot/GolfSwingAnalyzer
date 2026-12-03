@@ -89,3 +89,18 @@ header p{margin:0;color:var(--muted);line-height:1.45}
 .phaseRow .phaseButton{padding:7px 10px;font-size:14px}
 .phaseButton.estimated{font-style:italic}
 .tableScroll{overflow-x:auto}
+
+#overlay{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#loupe{position:fixed;display:none;width:128px;height:128px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 18px #0007;pointer-events:none;z-index:50;background:#000}
+.compareLabels{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.compareLabels span:first-child{color:var(--accent)}
+.compareLabels span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.compareVideos{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cmpPanel{position:relative;background:#111;border-radius:10px;overflow:hidden;min-height:140px}
+.cmpPanel video{width:100%;display:block;max-height:52vh;background:#111}
+.cmpPose{position:absolute;pointer-events:none;z-index:5}
+#cmpTime{font-size:12px;color:var(--muted);min-width:88px;text-align:right}
+.miniSelect{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px;font:inherit;color:var(--text);text-align:center}
+.toggleRow{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--muted)}
+.metricsCard td b.mine{display:block;color:var(--accent)}
+.metricsCard td span.ref{display:block;color:var(--muted);font-size:13px}

@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-const screens = { home: $('#home'), camera: $('#camera'), review: $('#review'), saved: $('#saved') };
+const screens = { home: $('#home'), camera: $('#camera'), review: $('#review'), saved: $('#saved'), compare: $('#compare') };
 
 let currentView = '';
 let stream = null, recorder = null, chunks = [], recording = false;
@@ -12,6 +12,7 @@ let metrics = null;
 let selectedPhase = 'P1';
 let videoFps = 30;                   // refined from playback timing below
 let saveTimer = null;
+let Compare = null;                  // lazily imported compare.js
 let Store = null;                    // lazily imported store.js
 
 // Auto-tracking state
@@ -207,12 +208,98 @@ function pos(e) {
   const r = canvas.getBoundingClientRect();
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
+// ------------------------------------------------- precision picking (zoom loupe)
+// Press and hold on the video: a magnified view floats above your finger. Slide to fine-tune, release to place the point.
+const LOUPE = 128, ZOOM = 4;
+let loupeEl = null;
+
+// Where the video image actually sits on screen (the <video> box can be letterboxed).
+function videoRect() {
+  const r = swingVideo.getBoundingClientRect();
+  const vw = swingVideo.videoWidth, vh = swingVideo.videoHeight;
+  if (!vw || !vh || !r.width || !r.height) return null;
+  const k = Math.min(r.width / vw, r.height / vh);
+  const w = vw * k, h = vh * k;
+  return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+}
+
+function showLoupe(cx, cy) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!loupeEl) {
+    loupeEl = document.createElement('canvas');
+    loupeEl.id = 'loupe';
+    loupeEl.width = loupeEl.height = Math.round(LOUPE * dpr);
+    document.body.appendChild(loupeEl);
+  }
+  const c = loupeEl.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, LOUPE, LOUPE);
+
+  const r = videoRect();
+  if (r) {
+    const vw = swingVideo.videoWidth, vh = swingVideo.videoHeight;
+    const sw = (LOUPE / ZOOM) * (vw / r.width), sh = (LOUPE / ZOOM) * (vh / r.height);
+    const sx = ((cx - r.left) / r.width) * vw - sw / 2;
+    const sy = ((cy - r.top) / r.height) * vh - sh / 2;
+    try { c.drawImage(swingVideo, sx, sy, sw, sh, 0, 0, LOUPE, LOUPE); } catch (e) { /* frame not ready yet */ }
+  }
+  // crosshair with a gap in the middle so the exact target pixel stays visible
+  const m = LOUPE / 2, g = 7;
+  c.strokeStyle = 'rgba(255,255,255,0.95)';
+  c.lineWidth = 1.5;
+  c.shadowColor = '#000';
+  c.shadowBlur = 3;
+  c.beginPath();
+  c.moveTo(m, 6); c.lineTo(m, m - g); c.moveTo(m, m + g); c.lineTo(m, LOUPE - 6);
+  c.moveTo(6, m); c.lineTo(m - g, m); c.moveTo(m + g, m); c.lineTo(LOUPE - 6, m);
+  c.stroke();
+  c.shadowBlur = 0;
+
+  // sit above the finger (below it if there's no room)
+  const left = Math.min(Math.max(cx - LOUPE / 2, 6), window.innerWidth - LOUPE - 6);
+  let top = cy - LOUPE - 42;
+  if (top < 6) top = cy + 42;
+  loupeEl.style.left = left + 'px';
+  loupeEl.style.top = top + 'px';
+  loupeEl.style.display = 'block';
+}
+function hideLoupe() { if (loupeEl) loupeEl.style.display = 'none'; }
+
+function precisionPick(e, onCommit) {
+  const target = e.currentTarget;
+  try { target.setPointerCapture(e.pointerId); } catch (err) { /* not supported */ }
+  let x = e.clientX, y = e.clientY, shown = false;
+  const sx = x, sy = y;
+  const timer = setTimeout(() => { shown = true; showLoupe(x, y); }, 90); // quick taps never flash the loupe
+  const move = ev => {
+    x = ev.clientX; y = ev.clientY;
+    if (!shown && Math.hypot(x - sx, y - sy) > 6) { shown = true; clearTimeout(timer); }
+    if (shown) showLoupe(x, y);
+  };
+  const finish = ev => {
+    clearTimeout(timer);
+    target.removeEventListener('pointermove', move);
+    target.removeEventListener('pointerup', finish);
+    target.removeEventListener('pointercancel', finish);
+    hideLoupe();
+    if (ev.type === 'pointerup') onCommit(ev.clientX, ev.clientY);
+  };
+  target.addEventListener('pointermove', move);
+  target.addEventListener('pointerup', finish);
+  target.addEventListener('pointercancel', finish);
+}
+
 canvas.addEventListener('pointerdown', e => {
-  if (clubStep) { handleClubTap(e); return; }
-  const needed = tool === 'line' ? 2 : 3;
-  if (points.length >= needed) points = []; // a new tap starts a fresh measurement
-  points.push(pos(e));
-  drawOverlay();
+  if (!swingVideo.getAttribute('src')) return;
+  precisionPick(e, (cx, cy) => {
+    const p = { clientX: cx, clientY: cy };
+    if (clubStep) { handleClubTap(p); return; }
+    const needed = tool === 'line' ? 2 : 3;
+    if (points.length >= needed) points = []; // a new tap starts a fresh measurement
+    points.push(pos(p));
+    drawOverlay();
+  });
 });
 function drawOverlay() {
   const r = canvas.getBoundingClientRect();
@@ -300,7 +387,7 @@ const PHASE_KEYS = [
   ['P10', 'Finish'],
 ];
 
-async function ensurePose() { return Pose || (Pose = await import('./pose.js?v=12')); }
+async function ensurePose() { return Pose || (Pose = await import('./pose.js?v=13')); }
 
 // Phases can be set by hand before (or without) tracking, so keep a stub analysis around when needed.
 function ensureAnalysis() {
@@ -403,11 +490,10 @@ async function toggleClubStep(key) {
 }
 
 function handleClubTap(e) {
-  const r = poseCanvas.getBoundingClientRect(); // this canvas sits exactly over the video image
-  if (!r.width || !r.height) return;
-  const x = (e.clientX - r.left) / r.width;
-  const y = (e.clientY - r.top) / r.height;
-  if (x < 0 || x > 1 || y < 0 || y > 1) return;
+  const r = videoRect();
+  if (!r) return;
+  const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));  // clamp: you can slide past the edge
+  const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
 
   if (clubStep.part === 'grip') {
     clubStep.grip = { x, y };
@@ -471,7 +557,7 @@ $('#autoTrackingBtn').onclick = async () => {
   Pose?.clearPose(poseCanvas);
 
   try {
-    Pose = Pose || await import('./pose.js?v=12');
+    Pose = Pose || await import('./pose.js?v=13');
     btn.textContent = 'Loading model… (tap to cancel)';
     const previous = analysis;
     analysis = await Pose.analyzeVideo(swingVideo, {
@@ -613,6 +699,29 @@ $('#savedList').addEventListener('click', async e => {
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]));
 }
+
+// ------------------------------------------------------------------ compare
+$('#compareBtn').onclick = async () => {
+  if (!currentBlob) { alert('Record or upload a swing first.'); return; }
+  if (!analysis || analysis.phases.length < 2) {
+    alert('Run Auto Tracking first (or set at least two positions) so there is something to line up.');
+    return;
+  }
+  swingVideo.pause();
+  $('#playPause').textContent = '▶';
+  try {
+    const [pose, st, cmp] = await Promise.all([ensurePose(), getStore(), import('./compare.js?v=1')]);
+    Compare = cmp;
+    await cmp.openCompare({
+      Pose: pose, Store: st, show, fps: videoFps,
+      mine: { blob: currentBlob, analysis, club, view: currentView, id: currentSwingId },
+    });
+  } catch (e) {
+    console.error(e);
+    alert('Could not open the comparison: ' + e.message);
+  }
+};
+$('#compareBack').onclick = () => { if (Compare) Compare.closeCompare(); show('review'); redrawPose(); };
 
 // initial UI
 renderPhases();

@@ -244,6 +244,36 @@ export function migrateLegacy(analysis, club) {
   }
 }
 
+// ---- comparing two swings ------------------------------------------------
+// Positions present in both swings and in the same order in both: [{ key, a, b }] (times in each swing).
+export function commonPositions(phasesA, phasesB) {
+  const out = [];
+  let la = -Infinity, lb = -Infinity;
+  for (const key of PHASE_ORDER) {
+    const pa = phasesA.find(p => p.key === key);
+    const pb = phasesB.find(p => p.key === key);
+    if (!pa || !pb || pa.t <= la || pb.t <= lb) continue;
+    out.push({ key, a: pa.t, b: pb.t });
+    la = pa.t;
+    lb = pb.t;
+  }
+  return out;
+}
+
+// Map a time in one swing ('a' or 'b') to the matching time in the other, piecewise-linear between common positions.
+// Outside the first/last common position the two swings simply run at the same speed.
+export function mapTime(common, from, to, t) {
+  if (!common.length) return t;
+  const first = common[0], last = common[common.length - 1];
+  if (t <= first[from]) return Math.max(0, first[to] + (t - first[from]));
+  if (t >= last[from]) return last[to] + (t - last[from]);
+  for (let i = 0; i < common.length - 1; i++) {
+    const c0 = common[i], c1 = common[i + 1];
+    if (t <= c1[from]) return lerp(c0[to], c1[to], (t - c0[from]) / (c1[from] - c0[from]));
+  }
+  return t;
+}
+
 // ---- body metrics (inputs are landmarks already scaled to true pixel proportions) ----
 function spineAngle(L) {
   const sh = mid(L[11], L[12]), hip = mid(L[23], L[24]);
