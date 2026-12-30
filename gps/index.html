@@ -52,10 +52,17 @@ button{border:0;border-radius:8px;background:#315c42;color:#fff;font-size:16px;p
  function yards(a,b){var R=6371000,rad=Math.PI/180,dLat=(b.lat-a.lat)*rad,dLon=(b.lng-a.lng)*rad;
   var x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)*Math.sin(dLon/2);
   return Math.round(2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))*1.0936133)}
- function update(){document.getElementById('center').textContent=me&&target?yards(me,target.getLatLng()):'—';
-  document.getElementById('front').textContent='—';document.getElementById('back').textContent='—'}
- function setHole(n){hole=n;holeLabel.textContent='HOLE '+hole;target&&map.removeLayer(target);target=null;update();
-  var d=holeData[hole-1]; holeMeta.textContent=d?'PAR '+d.par+' · '+d.yards+' YD · '+d.direction.toUpperCase():''; status.textContent=d?'Hole '+hole+(d.dogleg?'. Dogleg '+d.dogleg+'.':'')+(d.notes?' '+d.notes:'')+' Tap map to set a temporary target. Green GPS coordinates are not loaded yet.':'Hole '+hole+'. Course details unavailable.'}
+ var greenFeatures=[],greenLayer=null;
+ function greenFeature(n){for(var i=0;i<greenFeatures.length;i++){if(Number(greenFeatures[i].properties.hole)===n)return greenFeatures[i]}return null}
+ function ringFor(f){return f&&f.geometry&&f.geometry.coordinates&&f.geometry.coordinates[0]?f.geometry.coordinates[0]:[]}
+ function greenCenter(f){var ring=ringFor(f),lat=0,lng=0,count=ring.length;if(count>1&&ring[0][0]===ring[count-1][0]&&ring[0][1]===ring[count-1][1])count--;for(var i=0;i<count;i++){lng+=ring[i][0];lat+=ring[i][1]}return count?L.latLng(lat/count,lng/count):null}
+ function pointInRing(p,ring){var inside=false;for(var i=0,j=ring.length-1;i<ring.length;j=i++){var xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(((yi>p.lat)!==(yj>p.lat))&&(p.lng<(xj-xi)*(p.lat-yi)/(yj-yi)+xi))inside=!inside}return inside}
+ function nearestEdgeYards(p,ring){var best=Infinity,lat0=p.lat*Math.PI/180,scaleX=Math.cos(lat0);for(var i=0;i<ring.length-1;i++){var ax=(ring[i][0]-p.lng)*scaleX,ay=ring[i][1]-p.lat,bx=(ring[i+1][0]-p.lng)*scaleX,by=ring[i+1][1]-p.lat,dx=bx-ax,dy=by-ay,t=-(ax*dx+ay*dy)/(dx*dx+dy*dy||1);t=Math.max(0,Math.min(1,t));var q=L.latLng(p.lat+(ay+t*dy),p.lng+(ax+t*dx)/scaleX);best=Math.min(best,yards(p,q))}return best}
+ function update(){var f=greenFeature(hole),ring=ringFor(f);if(me&&ring.length){var inside=pointInRing(me,ring);document.getElementById('front').textContent=inside?0:Math.round(nearestEdgeYards(me,ring));var center=greenCenter(f);document.getElementById('center').textContent=center?yards(me,center):'—';var far=0;for(var i=0;i<ring.length;i++)far=Math.max(far,yards(me,L.latLng(ring[i][1],ring[i][0])));document.getElementById('back').textContent=Math.round(far)}else{document.getElementById('front').textContent='—';document.getElementById('center').textContent='—';document.getElementById('back').textContent='—'}}
+ function setHole(n){hole=n;holeLabel.textContent='HOLE '+hole;target&&map.removeLayer(target);target=null;
+  if(greenLayer){map.removeLayer(greenLayer);greenLayer=null}
+  var f=greenFeature(hole);if(f){greenLayer=L.geoJSON(f,{style:{color:'#fff36b',weight:3,fillColor:'#b8e986',fillOpacity:0.35}}).addTo(map);var b=greenLayer.getBounds();if(b.isValid())map.fitBounds(b.pad(2))}
+  update();var d=holeData[hole-1];holeMeta.textContent=d?'PAR '+d.par+' · '+d.yards+' YD · '+d.direction.toUpperCase():'';status.textContent=d?'Hole '+hole+(d.dogleg?'. Dogleg '+d.dogleg+'.':'')+(d.notes?' '+d.notes:'')+' Tap map to set a temporary target.':'Hole '+hole+'. Course details unavailable.'}
  document.getElementById('prev').onclick=function(){setHole(hole===1?18:hole-1)};
  document.getElementById('next').onclick=function(){setHole(hole===18?1:hole+1)};
  map.on('click',function(e){if(target)map.removeLayer(target);target=L.marker(e.latlng).addTo(map).bindPopup('Temporary target').openPopup();update();
@@ -71,7 +78,8 @@ button{border:0;border-radius:8px;background:#315c42;color:#fff;font-size:16px;p
   },function(e){status.textContent='GPS error: '+e.message+' — allow Location Services for Safari.'},{enableHighAccuracy:true,maximumAge:3000,timeout:20000})}
  document.getElementById('locate').onclick=locate;
  document.getElementById('clear').onclick=function(){if(target)map.removeLayer(target);target=null;update();status.textContent='Target cleared.'};
- fetch('data/buckeye-hills.json').then(function(r){if(!r.ok)throw new Error('data unavailable');return r.json()}).then(function(d){holeData=d.holes||[];setHole(hole)}).catch(function(){setHole(hole)});
+ fetch('data/buckeye-hills.json').then(function(r){if(!r.ok)throw new Error('course details unavailable');return r.json()}).then(function(d){holeData=d.holes||[];setHole(hole)}).catch(function(){setHole(hole)});
+ fetch('data/buckeye-hills-greens.geojson').then(function(r){if(!r.ok)throw new Error('green geometry unavailable');return r.json()}).then(function(d){greenFeatures=d.features||[];setHole(hole);if(me)update();status.textContent='Loaded '+greenFeatures.length+' mapped greens. Find your location for green distances.'}).catch(function(){status.textContent='Green map data could not be loaded.'});
 })();
 </script>
 </body></html>
