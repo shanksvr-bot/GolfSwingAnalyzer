@@ -20,19 +20,19 @@ The course has been positively identified in Ariad's public course atlas:
 - Ariad confirms mapped geometry for all 18 holes and green maps for all 18 greens.
 - Course page: https://www.ariad.golf/courses/buckeye-hills-country-club-greenfield-oh--109d0449-7da6-5835-8c80-b0bc1bdfd441
 
-Ariad publishes its 2D outlines and hole routes in GeoJSON under ODbL 1.0. The December 18, 2026 public archive is 759 MB. Its published SHA-256 is:
+The public GeoJSON archive was downloaded and filtered locally. The resulting 77 features include 18 green polygons, 17 tee boxes, 17 centerlines, 15 fairways, 8 bunkers, and 2 course-boundary features. The app currently uses the 18 green polygons, simplified slightly to reduce mobile download size, in `data/buckeye-hills-greens.geojson`. Each polygon is explicitly associated with its hole number.
 
-`22cc5b0aef1ac8a797df6f73addf40bc3a80389dbda855ef39eb01eece1a3549`
+### Green distances
 
-The archive contains `courses.geojson`, `courses.csv`, `manifest.json`, and `README.txt`. The extractor in `data-tools/extract_ariad_course.py` filters by the verified layout ID and writes only matching features. It requires Python 3 and `ijson`; it downloads the full archive because the source does not currently offer a per-course geometry download.
+When Safari supplies a live GPS position, the app calculates:
 
-The extractor has **not yet been run successfully in this environment**. The map page therefore does not yet have actual hole/green coordinates, and front/center/back green distances remain blank. Do not treat the scorecard's playing directions or green dimensions as coordinate data.
+- **Front:** shortest distance to the green polygon boundary (0 yd while the GPS point is inside the green).
+- **Center:** distance to the average of the green polygon vertices.
+- **Back:** distance to the farthest polygon boundary vertex.
 
-When the geometry is extracted, inspect its feature properties and coverage before integrating it. Use the GeoJSON WGS84 coordinates (longitude first), preserve source and ODbL attribution, and verify each green against the aerial basemap before enabling distances.
+These are straight-line distances, not slope-adjusted playing distances. GPS accuracy and the source imagery's tracing accuracy affect the result. Tap-to-set-target remains available independently of the green measurements.
 
-## Current data status
-
-`data/buckeye-hills.json` contains the 18-hole scorecard/reference information and the verified Ariad layout ID and coverage. Its hole yardages/descriptions are reference information; they are not substitutes for traced tee, route, or green coordinates. The initial map center is approximate, not a surveyed tee or green.
+The hole reference information is in `data/buckeye-hills.json`. It is separate from the mapped geometry. Ariad geometry is published under ODbL 1.0; preserve source attribution when redistributing the data. The green polygons' feature source is marked `naip` in the original archive.
 
 ## Map credits
 
