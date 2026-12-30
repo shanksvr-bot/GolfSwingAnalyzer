@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Extract one Ariad layout from its public GeoJSON release.
+"""Extract the verified Buckeye Hills layout from Ariad public GeoJSON.
 
 Usage:
+  python3 -m pip install ijson
   python3 extract_ariad_course.py
 
-Downloads the published archive, verifies its SHA-256, finds Buckeye Hills
-by stable course ID, and streams only matching GeoJSON features to this folder.
-Requires: Python 3.9+ (stdlib only).
+Downloads the published 759 MB archive, verifies its published SHA-256,
+then streams only the Buckeye Hills layout to a small GeoJSON file.
+Requires: Python 3.9+ and ijson. The course ID is verified against Ariad's
+Buckeye Hills course page and remains stable across releases.
 """
 import csv
 import hashlib
