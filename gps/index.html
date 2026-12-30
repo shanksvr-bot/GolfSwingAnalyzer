@@ -73,20 +73,26 @@ button{border:0;border-radius:8px;background:#315c42;color:#fff;font-size:16px;p
   return count?{lat:lat/count,lng:lng/count}:null
  }
  function bearingToGreen(features){
-  var green=null,teeLat=0,teeLng=0,teeCount=0,lines=[];
+  var green=null,lines=[],tees=[];
   for(var i=0;i<features.length;i++){
    var f=features[i],kind=f.properties&&f.properties.kind;
    if(kind==='green'&&!green)green=polygonCenter(f);
-   if(kind==='tee_box'){var c=polygonCenter(f);if(c){teeLat+=c.lat;teeLng+=c.lng;teeCount++}}
    if(kind==='centerline'&&f.geometry&&f.geometry.type==='LineString')lines.push(f.geometry.coordinates);
+   if(kind==='tee_box'){var c=polygonCenter(f);if(c)tees.push(c)}
   }
   if(!green)return null;
-  var tee=null;
-  if(teeCount)tee={lat:teeLat/teeCount,lng:teeLng/teeCount};
-  else{
-   var best=-1;
-   for(var j=0;j<lines.length;j++){var coords=lines[j];if(coords.length<2)continue;var ends=[coords[0],coords[coords.length-1]];for(var e=0;e<2;e++){var p={lat:ends[e][1],lng:ends[e][0]},dx=(p.lng-green.lng)*Math.cos(green.lat*Math.PI/180),dy=p.lat-green.lat,dist=dx*dx+dy*dy;if(dist>best){best=dist;tee=p}}}
+  var tee=null,best=-1;
+  // Prefer the centerline: its endpoint farther from the green is the tee end.
+  for(var j=0;j<lines.length;j++){
+   var coords=lines[j];if(coords.length<2)continue;
+   var ends=[coords[0],coords[coords.length-1]];
+   var d0=Math.pow((ends[0][0]-green.lng)*Math.cos(green.lat*Math.PI/180),2)+Math.pow(ends[0][1]-green.lat,2);
+   var d1=Math.pow((ends[1][0]-green.lng)*Math.cos(green.lat*Math.PI/180),2)+Math.pow(ends[1][1]-green.lat,2);
+   var candidate=d0>d1?ends[0]:ends[1],dist=Math.max(d0,d1);
+   if(dist>best){best=dist;tee={lat:candidate[1],lng:candidate[0]}}
   }
+  // If no centerline exists, use the tee-box geometry.
+  if(!tee&&tees.length){var lat=0,lng=0;for(var t=0;t<tees.length;t++){lat+=tees[t].lat;lng+=tees[t].lng}tee={lat:lat/tees.length,lng:lng/tees.length}}
   if(!tee)return null;
   var dy=green.lat-tee.lat,dx=(green.lng-tee.lng)*Math.cos((green.lat+tee.lat)*Math.PI/360);
   return (Math.atan2(dx,dy)*180/Math.PI+360)%360;
@@ -99,7 +105,7 @@ button{border:0;border-radius:8px;background:#315c42;color:#fff;font-size:16px;p
   for(var i=0;i<courseFeatures.length;i++){if(featureHoles(courseFeatures[i]).indexOf(hole)!==-1)selected.push(courseFeatures[i])}
   if(selected.length){holeLayer=L.geoJSON({type:'FeatureCollection',features:selected},{style:styleCourseFeature,pointToLayer:function(f,ll){return L.circleMarker(ll,{radius:4,color:'#fff',fillColor:'#fff',fillOpacity:1})}}).addTo(map);bounds=holeLayer.getBounds()}
   var d=holeData[hole-1];
-  var greenBearing=bearingToGreen(selected);if(greenBearing!==null&&map.setBearing)map.setBearing(greenBearing);
+  var greenBearing=bearingToGreen(selected);if(greenBearing!==null&&map.setBearing)map.setBearing((360-greenBearing)%360);
   if(bounds&&bounds.isValid())map.fitBounds(bounds,{padding:[18,18],maxZoom:17});
   else {var f=greenFeature(hole);if(f){var gl=L.geoJSON(f),gb=gl.getBounds();if(gb.isValid())map.fitBounds(gb.pad(2))}}
   update();holeMeta.textContent=d?'PAR '+d.par+' · '+d.yards+' YD · '+d.direction.toUpperCase():'';status.textContent=d?'Hole '+hole+(d.dogleg?'. Dogleg '+d.dogleg+'.':'')+(d.notes?' '+d.notes:'')+' Tap map to set a temporary target.':'Hole '+hole+'. Course details unavailable.'}
