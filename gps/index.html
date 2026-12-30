@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#14201a">
 <title>Golf GPS</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;background:#101a15;color:#fff}
@@ -45,7 +45,7 @@ button{border:0;border-radius:8px;background:#315c42;color:#fff;font-size:16px;p
  <div class="actions"><button id="locate">Find My Location</button><button id="clear">Clear Target</button></div>
  <div id="status">Tap the map to set a temporary target. GPS distances appear when location is found.</div>
 </section>
-<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet-rotate@0.6.2/dist/leaflet-rotate.js"></script>
 <script>
 (function(){
@@ -105,9 +105,14 @@ button{border:0;border-radius:8px;background:#315c42;color:#fff;font-size:16px;p
   for(var i=0;i<courseFeatures.length;i++){if(featureHoles(courseFeatures[i]).indexOf(hole)!==-1)selected.push(courseFeatures[i])}
   if(selected.length){holeLayer=L.geoJSON({type:'FeatureCollection',features:selected},{style:styleCourseFeature,pointToLayer:function(f,ll){return L.circleMarker(ll,{radius:4,color:'#fff',fillColor:'#fff',fillOpacity:1})}}).addTo(map);bounds=holeLayer.getBounds()}
   var d=holeData[hole-1];
-  var greenBearing=bearingToGreen(selected);if(greenBearing!==null&&map.setBearing)map.setBearing((360-greenBearing)%360);
+  var greenBearing=bearingToGreen(selected);
   if(bounds&&bounds.isValid())map.fitBounds(bounds,{padding:[18,18],maxZoom:17});
   else {var f=greenFeature(hole);if(f){var gl=L.geoJSON(f),gb=gl.getBounds();if(gb.isValid())map.fitBounds(gb.pad(2))}}
+  // Apply rotation AFTER fitBounds so the selected hole's tee-to-green axis is screen-vertical.
+  if(greenBearing!==null){
+   if(typeof map.setBearing==='function')map.setBearing((360-greenBearing)%360,{animate:false});
+   else status.textContent='Map rotation failed to load. Please refresh the page.';
+  }
   update();holeMeta.textContent=d?'PAR '+d.par+' · '+d.yards+' YD · '+d.direction.toUpperCase():'';status.textContent=d?'Hole '+hole+(d.dogleg?'. Dogleg '+d.dogleg+'.':'')+(d.notes?' '+d.notes:'')+' Tap map to set a temporary target.':'Hole '+hole+'. Course details unavailable.'}
  document.getElementById('prev').onclick=function(){setHole(hole===1?18:hole-1)};
  document.getElementById('next').onclick=function(){setHole(hole===18?1:hole+1)};
