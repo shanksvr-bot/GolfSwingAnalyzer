@@ -30,7 +30,11 @@ def download():
         print("Using existing", ZIP_PATH)
         return
     print("Downloading Ariad public course geometry (about 759 MB)…")
-    req = urllib.request.Request(URL, headers={"User-Agent": "GolfGPS-course-data-extractor/1.0"})
+    req = urllib.request.Request(URL, headers={
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Referer": "https://www.ariad.golf/courses/open-data",
+        "Accept": "application/zip,application/octet-stream,*/*",
+    })
     with urllib.request.urlopen(req, timeout=90) as response, open(ZIP_PATH, "wb") as out:
         total = int(response.headers.get("Content-Length", "0") or 0)
         done = 0
