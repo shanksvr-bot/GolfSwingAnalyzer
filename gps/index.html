@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14201a">
+<title>Golf GPS</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;background:#101a15;color:#fff}
+header{height:54px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;background:#14251c}
+h1{font-size:19px;margin:0}.course{font-size:12px;color:#c7d5ca}
+#map{height:calc(100% - 226px);min-height:250px;background:#263b2e}
+.panel{padding:10px 12px;background:#14251c}
+.holebar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button{border:0;border-radius:8px;background:#315c42;color:#fff;font-size:16px;padding:10px 13px}
+#holeLabel{font-size:20px;font-weight:bold;min-width:70px;text-align:center}
+.distances{display:flex;justify-content:space-around;text-align:center;margin:10px 0 6px}
+.distances div{flex:1;border-right:1px solid #3b5144}.distances div:last-child{border:0}
+.distances strong{display:block;font-size:25px}.distances span{font-size:11px;color:#c2d1c6;text-transform:uppercase}
+.actions{display:flex;gap:8px}.actions button{flex:1;font-size:14px;padding:9px 5px}
+#status{font-size:12px;color:#c2d1c6;margin-top:7px;min-height:15px}
+.leaflet-container{font:14px Arial}.leaflet-control-attribution{font-size:9px}
+</style>
+</head>
+<body>
+<header><div><h1>Golf GPS</h1><div class="course">Buckeye Hills Country Club · Greenfield, OH</div></div><div id="gpsState">GPS off</div></header>
+<div id="map"></div>
+<section class="panel">
+ <div class="holebar">
+  <button id="prev">‹</button><div id="holeLabel">HOLE 1</div><button id="next">›</button>
+ </div>
+ <div class="distances">
+  <div><strong id="front">—</strong><span>Front</span></div>
+  <div><strong id="center">—</strong><span>Center</span></div>
+  <div><strong id="back">—</strong><span>Back</span></div>
+ </div>
+ <div class="actions"><button id="locate">Find My Location</button><button id="clear">Clear Target</button></div>
+ <div id="status">Tap the map to set a temporary target. GPS distances appear when location is found.</div>
+</section>
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script>
+(function(){
+ var course=[39.38071,-83.44823], map=L.map('map',{zoomControl:true}).setView(course,16);
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{
+  maxZoom:19, attribution:'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics'
+ }).addTo(map);
+ var me=null,target=null,meMarker=null,targetMarker=null,hole=1;
+ var holeLabel=document.getElementById('holeLabel'),status=document.getElementById('status');
+ function yards(a,b){var R=6371000,rad=Math.PI/180,dLat=(b.lat-a.lat)*rad,dLon=(b.lng-a.lng)*rad;
+  var x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return Math.round(2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))*1.0936133)}
+ function update(){document.getElementById('center').textContent=me&&target?yards(me,target.getLatLng()):'—';
+  document.getElementById('front').textContent='—';document.getElementById('back').textContent='—'}
+ function setHole(n){hole=n;holeLabel.textContent='HOLE '+hole;target&&map.removeLayer(target);target=null;update();
+  status.textContent='Hole '+hole+'. Tap the map to set a temporary target. Verified green coordinates are not loaded yet.'}
+ document.getElementById('prev').onclick=function(){setHole(hole===1?18:hole-1)};
+ document.getElementById('next').onclick=function(){setHole(hole===18?1:hole+1)};
+ map.on('click',function(e){if(target)map.removeLayer(target);target=L.marker(e.latlng).addTo(map).bindPopup('Temporary target').openPopup();update();
+  status.textContent=me?'Target distance: '+yards(me,target.getLatLng())+' yd':'Target set. Find your location to calculate distance.'});
+ function locate(){if(!navigator.geolocation){status.textContent='This browser does not support GPS.';return}
+  status.textContent='Finding GPS location…';navigator.geolocation.getCurrentPosition(function(p){
+   me=L.latLng(p.coords.latitude,p.coords.longitude);document.getElementById('gpsState').textContent='GPS ±'+Math.round(p.coords.accuracy)+' m';
+   if(meMarker)map.removeLayer(meMarker);meMarker=L.circleMarker(me,{radius:8,color:'#fff',weight:3,fillColor:'#168cff',fillOpacity:1}).addTo(map).bindPopup('You are here');
+   map.setView(me,17);status.textContent='GPS fix received. Tap the map to measure to a target.';update();
+  },function(e){status.textContent='GPS error: '+e.message+' — allow Location Services for Safari.'},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})}
+ document.getElementById('locate').onclick=locate;
+ document.getElementById('clear').onclick=function(){if(target)map.removeLayer(target);target=null;update();status.textContent='Target cleared.'};
+ setHole(1);
+})();
+</script>
+</body></html>
