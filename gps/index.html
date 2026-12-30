@@ -106,19 +106,12 @@ button{border:0;border-radius:8px;background:#315c42;color:#fff;font-size:16px;p
   if(selected.length){holeLayer=L.geoJSON({type:'FeatureCollection',features:selected},{style:styleCourseFeature,pointToLayer:function(f,ll){return L.circleMarker(ll,{radius:4,color:'#fff',fillColor:'#fff',fillOpacity:1})}}).addTo(map);bounds=holeLayer.getBounds()}
   var d=holeData[hole-1];
   var greenBearing=bearingToGreen(selected);
-  // Reset the previous hole's rotation before fitting the next hole. Then
-  // explicitly restore the selected hole center after rotating; this avoids
-  // center drift when moving between holes on iOS Safari.
-  if(typeof map.setBearing==='function')map.setBearing(0,{animate:false});
-  map.invalidateSize(false);
   if(bounds&&bounds.isValid())map.fitBounds(bounds,{padding:[18,18],maxZoom:17});
-  else {var f=greenFeature(hole);if(f){var gl=L.geoJSON(f),gb=gl.getBounds();if(gb.isValid()){bounds=gb;map.fitBounds(gb.pad(2))}}}
+  else {var f=greenFeature(hole);if(f){var gl=L.geoJSON(f),gb=gl.getBounds();if(gb.isValid())map.fitBounds(gb.pad(2))}}
   // Apply rotation AFTER fitBounds so the selected hole's tee-to-green axis is screen-vertical.
   if(greenBearing!==null){
-   if(typeof map.setBearing==='function'){
-    map.setBearing((360-greenBearing)%360,{animate:false});
-    if(bounds&&bounds.isValid())map.setView(bounds.getCenter(),map.getZoom(),{animate:false});
-   } else status.textContent='Map rotation failed to load. Please refresh the page.';
+   if(typeof map.setBearing==='function')map.setBearing((360-greenBearing)%360,{animate:false});
+   else status.textContent='Map rotation failed to load. Please refresh the page.';
   }
   update();holeMeta.textContent=d?'PAR '+d.par+' · '+d.yards+' YD · '+d.direction.toUpperCase():'';status.textContent=d?'Hole '+hole+(d.dogleg?'. Dogleg '+d.dogleg+'.':'')+(d.notes?' '+d.notes:'')+' Tap map to set a temporary target.':'Hole '+hole+'. Course details unavailable.'}
  document.getElementById('prev').onclick=function(){setHole(hole===1?18:hole-1)};
