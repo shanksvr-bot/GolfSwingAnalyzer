@@ -218,7 +218,7 @@
       "notes": "One bunker by the green; drops about 30 ft."
     }
   ],
-  "geometry_status": "Ariad confirms all 18 holes and all 18 greens are mapped and publishes their geometry in its open GeoJSON archive. The actual coordinates have not yet been extracted into this app. Do not calculate green distances until that extraction is completed and checked.",
+  "geometry_status": "Actual Ariad green polygon coordinates extracted from the public GeoJSON archive and included in gps/data/buckeye-hills-greens.geojson. All 18 green polygons are matched to holes 1–18. Front is nearest distance to the green boundary (zero when GPS is inside the green); center is distance to the average of polygon vertices; back is distance to the farthest green boundary vertex. Distances require live GPS.",
   "sources": [
     {
       "name": "Number & Line Buckeye Hills yardage book",
@@ -233,7 +233,7 @@
       "url": "https://www.ariad.golf/courses/buckeye-hills-country-club-greenfield-oh--109d0449-7da6-5835-8c80-b0bc1bdfd441"
     }
   ],
-  "attribution": "Hole descriptions and measurements transcribed from Number & Line. Course geometry pending verification.",
+  "attribution": "Hole descriptions and measurements transcribed from Number & Line. Green geometry from Ariad Open Golf Course Data (NAIP imagery-derived polygons), ODbL 1.0.",
   "ariad_layout_id": "109d0449-7da6-5835-8c80-b0bc1bdfd441",
   "ariad_map_coverage": {
     "holes_mapped": 18,
