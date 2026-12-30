@@ -74,7 +74,7 @@ button{border:0;border-radius:8px;background:#315c42;color:#fff;font-size:16px;p
   for(var i=0;i<courseFeatures.length;i++){if(featureHoles(courseFeatures[i]).indexOf(hole)!==-1)selected.push(courseFeatures[i])}
   if(selected.length){holeLayer=L.geoJSON({type:'FeatureCollection',features:selected},{style:styleCourseFeature,pointToLayer:function(f,ll){return L.circleMarker(ll,{radius:4,color:'#fff',fillColor:'#fff',fillOpacity:1})}}).addTo(map);bounds=holeLayer.getBounds()}
   var d=holeData[hole-1];
-  if(d&&map.setBearing)map.setBearing(holeBearing(d.direction));
+  if(d&&map.setBearing)map.setBearing((holeBearing(d.direction)+180)%360);
   if(bounds&&bounds.isValid())map.fitBounds(bounds,{padding:[18,18],maxZoom:17});
   else {var f=greenFeature(hole);if(f){var gl=L.geoJSON(f),gb=gl.getBounds();if(gb.isValid())map.fitBounds(gb.pad(2))}}
   update();holeMeta.textContent=d?'PAR '+d.par+' · '+d.yards+' YD · '+d.direction.toUpperCase():'';status.textContent=d?'Hole '+hole+(d.dogleg?'. Dogleg '+d.dogleg+'.':'')+(d.notes?' '+d.notes:'')+' Tap map to set a temporary target.':'Hole '+hole+'. Course details unavailable.'}
