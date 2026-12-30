@@ -103,7 +103,8 @@ button{border:0;border-radius:8px;background:#315c42;color:#fff;font-size:16px;p
   if(holeLayer){map.removeLayer(holeLayer);holeLayer=null}
   var selected=[],bounds=null;
   for(var i=0;i<courseFeatures.length;i++){if(featureHoles(courseFeatures[i]).indexOf(hole)!==-1)selected.push(courseFeatures[i])}
-  var layoutFeatures=selected.filter(function(f){var k=f.properties&&f.properties.kind;return k==='fairway'||k==='green'});\n  if(layoutFeatures.length){holeLayer=L.geoJSON({type:'FeatureCollection',features:layoutFeatures},{style:styleCourseFeature}).addTo(map);bounds=holeLayer.getBounds()}
+  var layoutFeatures=selected.filter(function(f){var k=f.properties&&f.properties.kind;return k==='fairway'||k==='green'});
+  if(layoutFeatures.length){holeLayer=L.geoJSON({type:'FeatureCollection',features:layoutFeatures},{style:styleCourseFeature}).addTo(map);bounds=holeLayer.getBounds()}
   var d=holeData[hole-1];
   var greenBearing=bearingToGreen(selected);
   if(bounds&&bounds.isValid())map.fitBounds(bounds,{padding:[18,18],maxZoom:17});
